@@ -391,7 +391,7 @@ export default function CheckoutForm() {
         <div role="alert" className="max-w-md w-full text-center space-y-6">
           <p className="text-lg">{t('checkout_err_load')}</p>
           <div className="flex flex-col gap-3">
-            <Button onClick={() => setReloadKey((key) => key + 1)} className="complete_order_button">
+            <Button variant="accent" onClick={() => setReloadKey((key) => key + 1)} className="complete_order_button">
               {t('checkout_try_again')}
             </Button>
             <Link
@@ -429,6 +429,7 @@ export default function CheckoutForm() {
                 value={formData.full_name}
                 onChange={(e) => updateField('full_name', { full_name: e.target.value })}
                 type="text"
+                autoComplete="name"
                 invalid={Boolean(fieldErrors.full_name)}
               />
               <FieldError message={fieldErrors.full_name} />
@@ -440,6 +441,7 @@ export default function CheckoutForm() {
                 value={formData.shipping_address}
                 onChange={(e) => updateField('shipping_address', { shipping_address: e.target.value })}
                 type="text"
+                autoComplete="street-address"
                 invalid={Boolean(fieldErrors.shipping_address)}
               />
               <FieldError message={fieldErrors.shipping_address} />
@@ -458,6 +460,7 @@ export default function CheckoutForm() {
                 placeholder={t('checkout_select_city')}
                 searchPlaceholder={t('checkout_search_city')}
                 invalid={Boolean(fieldErrors.city)}
+                showQuickPicks
               />
               <FieldError message={fieldErrors.city} />
             </div>
@@ -468,6 +471,8 @@ export default function CheckoutForm() {
                 value={formData.phone_number}
                 onChange={handlePhoneChange}
                 type="tel"
+                autoComplete="tel"
+                inputMode="tel"
                 invalid={Boolean(phoneError || fieldErrors.phone_number)}>
                 <HoverInfo message={t('checkout_phone_info')} />
               </CustomInput>
@@ -502,6 +507,9 @@ export default function CheckoutForm() {
               </p>
             )}
             <Button
+              // accent, not the default variant: the default's hover:bg-primary turns the lime
+              // button the page colour, and with its dark text it vanishes on hover
+              variant="accent"
               onClick={handlesubmit}
               disabled={isSubmitting || loadStatus !== 'ready'}
               className="complete_order_button flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed">

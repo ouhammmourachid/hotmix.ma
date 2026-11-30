@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, ChevronDown, MapPin, Check, X } from 'lucide-react';
 import citiesData from '@/data/cities.json';
+import { CITY_ORDER_COUNTS } from '@/data/city-popularity';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { getShippingPrice } from '@/lib/shipping';
 
@@ -22,7 +23,16 @@ interface CitySelectProps {
   searchPlaceholder?: string;
   className?: string;
   invalid?: boolean;
+  // One-tap buttons for the most ordered-to cities, shown while no city is picked
+  showQuickPicks?: boolean;
 }
+
+// Busiest delivery cities first; cities with no orders yet keep the carrier list's order
+// (Array.prototype.sort is stable)
+const CITIES: CityItem[] = [...(citiesData as CityItem[])].sort(
+  (a, b) => (CITY_ORDER_COUNTS[b.name] ?? 0) - (CITY_ORDER_COUNTS[a.name] ?? 0)
+);
+const QUICK_PICK_COUNT = 6;
 
 export function CitySelect({
   value,
@@ -31,13 +41,14 @@ export function CitySelect({
   searchPlaceholder = "Rechercher une ville...",
   className = "",
   invalid = false,
+  showQuickPicks = false,
 }: CitySelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const cities: CityItem[] = citiesData as CityItem[];
+  const cities = CITIES;
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -52,9 +63,10 @@ export function CitySelect({
     };
   }, []);
 
-  // Focus search input when dropdown opens
+  // Focus search input when dropdown opens, but only with a mouse: on phones the keyboard
+  // would pop up and cover the list before the shopper has even looked at it
   useEffect(() => {
-    if (isOpen && searchInputRef.current) {
+    if (isOpen && searchInputRef.current && window.matchMedia('(pointer: fine)').matches) {
       searchInputRef.current.focus();
     }
   }, [isOpen]);
@@ -72,6 +84,8 @@ export function CitySelect({
     setIsOpen(false);
     setSearchQuery("");
   };
+
+  const quickPicks = showQuickPicks && !value ? cities.slice(0, QUICK_PICK_COUNT) : [];
 
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -122,6 +136,21 @@ export function CitySelect({
           />
         </div>
       </div>
+
+      {quickPicks.length > 0 && !isOpen && (
+        <div className="flex flex-wrap gap-2 mt-2">
+          {quickPicks.map((city) => (
+            <button
+              key={city.id}
+              type="button"
+              onClick={() => handleSelect(city)}
+              className="min-h-9 px-3 py-1.5 text-sm text-gray-200 border border-gray-600 rounded-full bg-[#004750]/40 hover:bg-[#003d45] active:bg-greny/20 transition-colors"
+            >
+              {city.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Dropdown Panel */}
       {isOpen && (

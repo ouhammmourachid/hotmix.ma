@@ -543,19 +543,26 @@ export function CustomInput({
   type,
   children,
   invalid,
+  autoComplete,
+  inputMode,
 }: {
   value: string,
   onChange: (e: any) => void,
   placeholder: string,
   type: string,
   children?: React.ReactNode,
-  invalid?: boolean
+  invalid?: boolean,
+  // Lets the browser and the Facebook/Instagram in-app browsers offer saved details
+  autoComplete?: string,
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'],
 }) {
   return (
     <div className={`checkout_input_with_icon ${invalid ? '!border-red-500' : ''}`}>
       <Input
         type={type}
         placeholder={placeholder}
+        autoComplete={autoComplete}
+        inputMode={inputMode}
         aria-invalid={invalid || undefined}
         className="checkout_input_with_icon_input focus-visible:ring-0"
         value={value}
