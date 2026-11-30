@@ -1,4 +1,5 @@
 import pb from '@/lib/pocketbase';
+import { fileUrl } from '@/lib/files';
 
 // A logged-in customer's order, as returned by the /api/my/orders routes (customer_orders.pb.js)
 export type OrderStatus =
@@ -45,7 +46,7 @@ export function isOrderLocked(error: unknown): boolean {
 }
 
 export function orderImageUrl(image: string): string | null {
-  return image ? `https://hotmix-files.s3.eu-north-1.amazonaws.com/${image}` : null;
+  return image ? fileUrl(image) : null;
 }
 
 // requestKey null: the SDK would otherwise cancel one of two identical requests sent close together

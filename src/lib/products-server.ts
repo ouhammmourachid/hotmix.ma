@@ -2,6 +2,7 @@ import { cache } from 'react';
 import pb from '@/lib/pocketbase';
 import { withNetworkRetry } from '@/lib/pocketbase-retry';
 import { mapProduct } from '@/lib/product-mapper';
+import { fileUrl } from '@/lib/files';
 import Product from '@/types/product';
 
 export interface ProductSeoData {
@@ -41,7 +42,7 @@ export const getProductForSeo = cache(async (id: string): Promise<ProductSeoData
     sale_price: record.salePrice || undefined,
     status: record.status,
     imageUrl: images.length > 0
-      ? `https://hotmix-files.s3.eu-north-1.amazonaws.com/${record.collectionId}/${record.id}/${images[0]}`
+      ? fileUrl(`${record.collectionId}/${record.id}/${images[0]}`)
       : undefined,
   };
 });

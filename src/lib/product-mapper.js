@@ -1,4 +1,5 @@
 // Shared by the client API service and server-side fetching, so both produce the same product shape
+import { fileUrl } from '@/lib/files';
 
 export const mapRecord = (record) => {
     const data = { ...record };
@@ -18,11 +19,11 @@ export const mapProduct = (record) => {
     data.created_at = data.created;
     data.updated_at = data.updated;
 
-    // Handle images - using direct S3 links
+    // Handle images - served from S3 through CloudFront (files.hotmix.ma)
     if (data.images && Array.isArray(data.images)) {
         data.images = data.images.map((filename, index) => ({
             id: index,
-            path: `https://hotmix-files.s3.eu-north-1.amazonaws.com/${record.collectionId}/${record.id}/${filename}`
+            path: fileUrl(`${record.collectionId}/${record.id}/${filename}`)
         }));
     } else {
         data.images = [];
