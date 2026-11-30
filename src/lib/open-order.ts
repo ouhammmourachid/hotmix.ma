@@ -9,6 +9,12 @@ export function readOpenOrderId(): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+// A cancelled order must not take a follow-up order's items, so stop remembering it
+export function forgetOpenOrder(orderId: string) {
+  if (readOpenOrderId() !== orderId) return;
+  document.cookie = `${COOKIE_NAME}=; Max-Age=0; Path=/; SameSite=Lax`;
+}
+
 export function rememberOpenOrder(orderId: string) {
   const secure = window.location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${COOKIE_NAME}=${encodeURIComponent(orderId)}; Max-Age=${MAX_AGE_SECONDS}; Path=/; SameSite=Lax${secure}`;

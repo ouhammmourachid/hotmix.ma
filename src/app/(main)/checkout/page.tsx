@@ -21,7 +21,9 @@ import { CitySelect, CityItem } from '@/components/ui/city-select';
 import { getShippingPrice, DEFAULT_SHIPPING_PRICE } from '@/lib/shipping';
 import { readBuyNowProduct } from '@/lib/buy-now';
 import { readOpenOrderId, rememberOpenOrder } from '@/lib/open-order';
-import { isValidMoroccanPhone, toLocalPhone } from '@/lib/phone';
+import { isValidMoroccanPhone, parsePhoneTyping, toLocalPhone } from '@/lib/phone';
+import { profileContact, saveMissingContact } from '@/lib/user-profile';
+import useAuth from '@/hooks/useAuth';
 import EmptyCartPage from '@/components/cart/empty-cart-page';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -46,6 +48,7 @@ export default function CheckoutForm() {
   const api = useApiService();
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const { t } = useTranslation();
+  const { user } = useAuth();
 
   const [checkoutState, setCheckoutState] = useState<{
     items: CartItem[],
@@ -213,6 +216,25 @@ export default function CheckoutForm() {
     setIsLoaded(true);
   }, []);
 
+  // Logged in: fill the fields still empty after the saved draft from the account's details
+  const prefilledForUser = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isLoaded || !user?.id || prefilledForUser.current === user.id) return;
+    prefilledForUser.current = user.id;
+    const saved = profileContact(user);
+    setFormData(prev => {
+      const city = prev.city || saved.city;
+      return {
+        ...prev,
+        full_name: prev.full_name || saved.full_name,
+        shipping_address: prev.shipping_address || saved.shipping_address,
+        phone_number: prev.phone_number || saved.phone_number,
+        city,
+        shipping_price: getShippingPrice(city),
+      };
+    });
+  }, [isLoaded, user]);
+
   // Save data to localStorage whenever relevant fields change
   useEffect(() => {
     if (!isLoaded) return;
@@ -242,53 +264,15 @@ export default function CheckoutForm() {
     }
   }, [checkoutState.items]);
 
-  // Handle phone input change to accept ONLY phone numbers starting with 0, +212, or 212
+  // Accept ONLY phone numbers starting with 0, +212, or 212
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Autofill may paste a full international number ("00212…", "+212 06…"); fold it to local form first
-    let sanitized = toLocalPhone(e.target.value);
-
-    if (!sanitized) {
-      setPhoneError('');
-      updateField('phone_number', { phone_number: '' });
-      return;
-    }
-
-    // Must start with '0', '+', or '2'
-    if (!/^(0|\+|2)/.test(sanitized)) {
+    const parsed = parsePhoneTyping(e.target.value);
+    if (!parsed.ok) {
       setPhoneError(t('checkout_err_phone_prefix'));
       return;
     }
-
-    if (sanitized.startsWith('+')) {
-      const validPlusPrefixes = ['+', '+2', '+21', '+212'];
-      if (sanitized.length <= 4) {
-        if (!validPlusPrefixes.some(p => p.startsWith(sanitized))) {
-          setPhoneError(t('checkout_err_phone_prefix'));
-          return;
-        }
-      } else if (!sanitized.startsWith('+212')) {
-        setPhoneError(t('checkout_err_phone_prefix'));
-        return;
-      }
-      sanitized = sanitized.slice(0, 13);
-    } else if (sanitized.startsWith('2')) {
-      const valid2Prefixes = ['2', '21', '212'];
-      if (sanitized.length <= 3) {
-        if (!valid2Prefixes.some(p => p.startsWith(sanitized))) {
-          setPhoneError(t('checkout_err_phone_prefix'));
-          return;
-        }
-      } else if (!sanitized.startsWith('212')) {
-        setPhoneError(t('checkout_err_phone_prefix'));
-        return;
-      }
-      sanitized = sanitized.slice(0, 12);
-    } else if (sanitized.startsWith('0')) {
-      sanitized = sanitized.slice(0, 10);
-    }
-
     setPhoneError('');
-    updateField('phone_number', { phone_number: sanitized });
+    updateField('phone_number', { phone_number: parsed.value });
   };
 
   const handlesubmit = async () => {
@@ -365,6 +349,8 @@ export default function CheckoutForm() {
         total_items: checkoutState.totalItems,
         product_ids: productIds,
       });
+      // Keep these details on the account for next time; the order is already placed, so a failure here is only logged
+      saveMissingContact(user, formData).catch((err) => console.error('Failed to save contact details to profile:', err));
       isOrderPlaced.current = true;
       // A Buy now order is a single product outside the cart, so leave the shopper's cart alone
       if (!buyNowProductId) clearCart();

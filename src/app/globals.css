@@ -212,24 +212,51 @@ html[lang="ar"] {
   @apply bg-whity text-black;
 }
 
+/* account dialogs: same sheet + pill language as the quick add modal.
+   Colors come from the Button variant (tinted / accent); these only size the pills. */
 .account_cancel_button {
-  @apply text-greny hover:text-greny/70 hover:bg-transparent underline underline-offset-2;
+  @apply h-11 px-5 text-subhead flex-1 sm:flex-none;
 }
 
 .account_save_button {
-  @apply bg-secondary hover:bg-secondary/70;
+  @apply h-11 px-6 text-subhead flex-1 sm:flex-none;
 }
 
 .account_save_cancel {
-  @apply flex justify-end gap-4 sm:justify-end
+  @apply flex gap-3 sm:justify-end;
 }
 
 .account_modal {
-  @apply fixed inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center z-50 p-4;
+  @apply fixed inset-0 bg-black/50 flex flex-col items-center justify-center z-50 p-4;
 }
 
 .account_modal_content {
-  @apply bg-primary text-white rounded-xl max-w-lg w-[95%] sm:w-full p-5 sm:p-6 relative border border-secondary shadow-2xl max-h-[90vh] overflow-y-auto;
+  @apply bg-surface text-label rounded-sheet shadow-float max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto;
+}
+
+.account_modal_title {
+  @apply text-title-3 font-semibold pe-10;
+}
+
+.account_field_label {
+  @apply text-footnote font-medium text-label-2;
+}
+
+@media (max-width: 768px) {
+  .account_modal {
+    @apply justify-end p-0;
+  }
+
+  .account_modal_content {
+    @apply max-w-full rounded-t-sheet rounded-b-none pt-8 shadow-sheet;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* sheet grabber */
+  .account_modal_content::before {
+    content: '';
+    @apply absolute top-2 left-1/2 -translate-x-1/2 w-9 h-[5px] rounded-full bg-fill-2;
+  }
 }
 
 /* Disable pinch-to-zoom & double-tap zoom when running as installed PWA */

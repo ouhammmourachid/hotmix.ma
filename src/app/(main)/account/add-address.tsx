@@ -30,11 +30,9 @@ export default function AddAddress({ isOpen, onClose }: Readonly<{ isOpen: boole
       <div
         ref={modalRef}
         className="account_modal_content">
-        <XButton
-          onClick={onClose}
-          className='top-6 text-secondary hover:text-greny' />
+        <XButton onClick={onClose} />
         <div>
-          <h1 className="text-xl font-semibold text-white">
+          <h1 className="account_modal_title">
             {t('address_add_title')}
           </h1>
 
@@ -46,7 +44,7 @@ export default function AddAddress({ isOpen, onClose }: Readonly<{ isOpen: boole
               checked={formData.default}
               onChange={() => setFormData({ ...formData, default: !formData.default })}
               className="border-gray-400 data-[state=checked]:bg-greny data-[state=checked]:border-greny" />
-            <label htmlFor="default" className="text-sm text-gray-300">
+            <label htmlFor="default" className="text-subhead text-label-2">
               {t('address_default_checkbox')}
             </label>
           </div>
@@ -103,12 +101,13 @@ export default function AddAddress({ isOpen, onClose }: Readonly<{ isOpen: boole
           <Button
             onClick={onClose}
             type="button"
-            variant="ghost"
+            variant="tinted"
             className="account_cancel_button">
             {t('profile_cancel')}
           </Button>
           <Button
             type="submit"
+            variant="accent"
             className="account_save_button">
             {t('profile_save')}
           </Button>
