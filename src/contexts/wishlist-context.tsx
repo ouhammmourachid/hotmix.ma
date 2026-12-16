@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react'
 import pb from '@/lib/pocketbase'
 import useAuth from '@/hooks/useAuth'
+import { trackAddToWishlist } from '@/lib/pixel'
 
 interface WishListContextType {
   wishListItems: string[]
@@ -106,6 +107,7 @@ export function WishListProvider({ children }: { children: React.ReactNode }) {
 
   const addToWithList = (id: string) => {
     if (itemsRef.current.includes(id)) return
+    trackAddToWishlist(id)
     setWishListItems(prev => (prev.includes(id) ? prev : [...prev, id]))
     saveChange({ 'wishlist+': id })
   }

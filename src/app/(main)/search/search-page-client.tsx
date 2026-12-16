@@ -8,6 +8,7 @@ import { useApiService } from '@/services/api.service';
 import Product from '@/types/product';
 
 import { useTranslation } from '@/lib/i18n-utils';
+import { trackSearch } from '@/lib/pixel';
 
 export default function SearchPageClient() {
   const { filterState, setIsFilterOpen, toString, setFilterStateWithUrl } = useFilter();
@@ -64,6 +65,15 @@ export default function SearchPageClient() {
     // referentially stable object across renders.
     setFilterStateWithUrl(searchParams);
   }, [searchParamsString]);
+
+  // Report each new search term to the Meta Pixel once
+  const lastTrackedSearch = useRef('');
+  useEffect(() => {
+    const query = (filterState.searchQuery || '').trim();
+    if (!query || query === lastTrackedSearch.current) return;
+    lastTrackedSearch.current = query;
+    trackSearch(query);
+  }, [filterState.searchQuery]);
 
   // Reset when filter changes
   useEffect(() => {

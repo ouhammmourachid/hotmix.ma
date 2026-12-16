@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
 import { ThreeButtons, Size, QuantityChanger, OptionLabel } from '@/components/small-pieces';
 import ProductDetails from '@/components/product/product-details';
@@ -17,6 +17,7 @@ import { useCartModal } from '@/contexts/cart-modal-context';
 import filterStyles from '@/styles/filter.module.css';
 import Color from '@/types/color';
 import { useProductOptions } from '@/hooks/use-product-options';
+import { trackViewContent } from '@/lib/pixel';
 
 import ProductImageLightbox from '@/components/product/product-image-lightbox';
 import ProductGallery from '@/components/product/product-gallery';
@@ -129,6 +130,14 @@ export default function ProductPageClient({ params, initialProduct }: {
 
     fetchProduct();
   }, [productId]);
+
+  // Meta Pixel ViewContent, once per product shown
+  const trackedProductId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!product || trackedProductId.current === String(product.id)) return;
+    trackedProductId.current = String(product.id);
+    trackViewContent(product);
+  }, [product]);
 
   const handleColorSelect = (color: Color) => {
     if (isArchived) return;

@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import CartItem from '@/types/cart-item'
 import posthog from 'posthog-js'
+import { trackAddToCart } from '@/lib/pixel'
 
 interface CartContextType {
   cartItems: CartItem[]
@@ -44,6 +45,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       price: item.price,
       currency: 'MAD',
     })
+    trackAddToCart(item.product, item.quantity, item.price)
     setCartItems(prev => {
       const existingItem = prev.find(i => (
         i.size?.id === item.size?.id &&

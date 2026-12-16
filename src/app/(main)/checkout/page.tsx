@@ -15,7 +15,7 @@ import Color from '@/types/color';
 import Product from '@/types/product';
 import SuccessModal from '@/components/modal/success-modal';
 import { useTranslation } from '@/lib/i18n-utils';
-import { trackPurchase } from '@/lib/pixel';
+import { trackPurchase, trackInitiateCheckout } from '@/lib/pixel';
 import posthog from 'posthog-js';
 import { CitySelect, CityItem } from '@/components/ui/city-select';
 import { getShippingPrice, DEFAULT_SHIPPING_PRICE } from '@/lib/shipping';
@@ -151,6 +151,10 @@ export default function CheckoutForm() {
       total_items: checkoutState.totalItems,
       product_ids: checkoutState.items.map(item => String(item.product.id)),
     });
+    trackInitiateCheckout(
+      checkoutState.items.map(item => ({ id: String(item.product.id), quantity: item.quantity })),
+      checkoutState.subtotal,
+    );
   }, [checkoutState]);
 
   const [formData, setFormData] = useState<{
@@ -337,7 +341,9 @@ export default function CheckoutForm() {
       // matching the server, which counts the window from when the order was created
       if (orderId && !merged) rememberOpenOrder(orderId);
       // Only report the purchase once the order is actually saved
-      trackPurchase(orderValue, 'MAD', productIds);
+      // The order id lets Meta match this with a server-side Purchase later. Items merged into
+      // an earlier order are a second purchase on the same id, so they get their own event id.
+      trackPurchase(orderValue, 'MAD', productIds, orderId && !merged ? orderId : undefined);
       posthog.capture('order_completed', {
         order_id: orderId,
         merged_into_previous_order: merged,
