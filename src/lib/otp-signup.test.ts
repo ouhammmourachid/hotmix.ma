@@ -39,7 +39,7 @@ describe('classifyCreateUserError (#15)', () => {
     expect(classifyCreateUserError(pbError(400, { username: { code: 'validation_not_unique' } }))).toBe('username_taken');
   });
 
-  test('rate limits, network and server errors stop the sign-in', () => {
+  test('rate limits, network and server errors are told apart', () => {
     expect(classifyCreateUserError(pbError(429))).toBe('rate_limited');
     expect(classifyCreateUserError(pbError(0))).toBe('network');
     expect(classifyCreateUserError(pbError(500))).toBe('server_error');

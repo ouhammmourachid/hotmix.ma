@@ -374,15 +374,28 @@ export default function CheckoutForm() {
       // replace, not push: otherwise Back returns to this pre-filled checkout and one tap re-orders
       router.replace('/?orderSuccess=true');
     } catch (error) {
-      // The server answers 400 with the products it refused (e.g. archived but still in the cart)
-      const body = (error as { response?: { code?: string; products?: { name?: string }[] } })?.response;
-      const isUnavailable = body?.code === 'products_unavailable' || body?.code === 'item_invalid';
+      // The server answers 400 with the products it refused (e.g. archived but still in the cart).
+      // The order checks in pocketbase/pb_hooks/hotmix_orders_guard.pb.js answer with
+      // data.hotmix_order_item.code instead.
+      const body = (error as {
+        response?: {
+          code?: string;
+          products?: { name?: string }[];
+          data?: { hotmix_order_item?: { code?: string } };
+        };
+      })?.response;
+      const itemCode = body?.data?.hotmix_order_item?.code;
+      const isUnavailable = body?.code === 'products_unavailable' || body?.code === 'item_invalid'
+        || itemCode === 'item_unavailable';
+      const needsCartCheck = itemCode === 'item_invalid';
       const names = (body?.products ?? []).map(p => p.name).filter(Boolean).join(', ');
-      posthog.capture('order_failed', { value: orderValue, reason: body?.code });
+      posthog.capture('order_failed', { value: orderValue, reason: body?.code ?? itemCode });
       setIsSubmitting(false);
       setFormError(isUnavailable
         ? `${t('checkout_err_unavailable')}${names ? ` (${names})` : ''}`
-        : t('checkout_err_submit'));
+        : needsCartCheck
+          ? t('checkout_err_item_check')
+          : t('checkout_err_submit'));
     }
   }
 

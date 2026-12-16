@@ -18,5 +18,14 @@ export default defineConfig([
       "react-hooks/purity": "warn",
     },
   },
+  // PocketBase hooks run in PocketBase's own JS engine, which only supports require() and
+  // reads its type definitions through a triple-slash reference
+  {
+    files: ["pocketbase/**/*.js"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+      "@typescript-eslint/triple-slash-reference": "off",
+    },
+  },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "public/sw.js"]),
 ]);

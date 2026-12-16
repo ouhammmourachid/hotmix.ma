@@ -49,7 +49,9 @@ export function errorStatus(err: unknown): number | undefined {
  * - username_taken: the username clashed (or was refused); retry with a random suffix
  * - server_managed: creating accounts from the browser is turned off (403); the server
  *   is expected to create the account when the code is requested
- * - rate_limited / network / server_error: stop and tell the customer
+ * - rate_limited: too many sign-ups from this network; carry on to the code request, where
+ *   the server creates the account (pocketbase/pb_hooks/hotmix_otp_guard.pb.js)
+ * - network / server_error: stop and tell the customer
  * - unknown: some other validation problem; still request the code so an existing
  *   customer is never locked out by it
  */

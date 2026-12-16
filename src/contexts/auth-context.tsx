@@ -120,7 +120,9 @@ export const AuthProvider = ({ children }: { children: React.ReactElement }) => 
                 const failure = classifyCreateUserError(err);
                 if (failure === 'exists' || failure === 'server_managed' || failure === 'unknown') return;
                 if (failure === 'username_taken') continue;
-                if (failure === 'rate_limited') throw new OtpError('rate_limited', err);
+                // The server creates the account itself when the code is requested
+                // (pocketbase/pb_hooks/hotmix_otp_guard.pb.js), so carry on to that
+                if (failure === 'rate_limited') return;
                 if (failure === 'network') throw new OtpError('network', err);
                 throw new OtpError('send_failed', err);
             }
