@@ -108,10 +108,8 @@ export function LoginForm() {
       }
       // Another email during the cooldown waits too, so switching between addresses
       // can't be used to send codes back to back
-      if (secondsLeft > 0) {
-        showError(t('auth_wait_new_code', { seconds: String(secondsLeft) }));
-        return;
-      }
+      // (the countdown under the Continue button says how long)
+      if (secondsLeft > 0) return;
       setIsLoading(true);
       try {
         await sendCode(email.trim());
@@ -235,6 +233,12 @@ export function LoginForm() {
                 ? <Loader2 className="h-6 w-6 animate-spin" />
                 : (step === 'email' ? t('auth_continue') : t('auth_submit'))}
             </Button>
+
+            {step === 'email' && otpEmail && email.trim() !== otpEmail && secondsLeft > 0 && (
+              <p role="status" className="text-footnote text-label-2 text-center">
+                {t('auth_wait_new_code', { seconds: String(secondsLeft) })}
+              </p>
+            )}
 
             {step === 'otp' && (
               <div className="flex flex-wrap items-center justify-between gap-3">

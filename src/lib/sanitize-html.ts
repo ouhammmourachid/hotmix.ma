@@ -3,7 +3,7 @@ import DOMPurify from 'dompurify';
 // Product descriptions are written by staff in PocketBase and shown as HTML. Only
 // formatting survives: no scripts, event handlers, forms or frames, so a compromised
 // or careless admin account can't run code in customers' browsers. Text direction and
-// simple inline styling from a rich-text editor (alignment, colour, weight) are kept.
+// simple inline styling from a rich-text editor (alignment, weight, italics) are kept.
 const ALLOWED_TAGS = [
   'p', 'br', 'hr', 'span', 'div',
   'strong', 'b', 'em', 'i', 'u', 's', 'small', 'sub', 'sup', 'mark',
@@ -19,10 +19,11 @@ const ALLOWED_ATTR = [
 ];
 
 // Inline styles are cut down to these properties, so a description can't cover the
-// page (position, z-index) or load anything (url()).
+// page (position, z-index), load anything (url()) or break the layout. Colours and
+// sizes are left out too: text pasted from Docs or Word carries black text and white
+// backgrounds that would be unreadable on the store's dark theme.
 const ALLOWED_STYLES = new Set([
-  'text-align', 'direction', 'color', 'background-color',
-  'font-weight', 'font-style', 'text-decoration', 'font-size', 'line-height',
+  'text-align', 'direction', 'font-weight', 'font-style', 'text-decoration',
 ]);
 
 export function cleanStyle(style: string): string {

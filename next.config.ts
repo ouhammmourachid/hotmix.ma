@@ -58,12 +58,15 @@ const contentSecurityPolicyReportOnly = [
 // The parts that can't break the store are enforced now: only the site itself and
 // PostHog (heatmaps, toolbar) can frame it, so checkout can't be clickjacked, and
 // plugins and <base> tricks are blocked.
-const contentSecurityPolicy = [
-  "frame-ancestors 'self' https://us.posthog.com",
+const enforcedPolicy = (frameAncestors: string) => [
+  `frame-ancestors ${frameAncestors}`,
   "base-uri 'self'",
   "object-src 'none'",
   "form-action 'self'",
 ].join("; ");
+const contentSecurityPolicy = enforcedPolicy("'self' https://us.posthog.com");
+// Sign-in and checkout can't be framed at all, not even by PostHog
+const strictContentSecurityPolicy = enforcedPolicy("'none'");
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
@@ -85,6 +88,11 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      // Later entries win for the same header
+      ...["/login", "/login/:path*", "/sign-up", "/sign-up/:path*", "/checkout", "/checkout/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: strictContentSecurityPolicy }],
+      })),
     ];
   },
   trailingSlash: true,

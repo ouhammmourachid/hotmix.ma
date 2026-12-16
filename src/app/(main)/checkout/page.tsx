@@ -101,7 +101,8 @@ export default function CheckoutForm() {
       // shopper back to choose rather than taking an order with no size
       if (missingOption(product, size, color)) {
         sentBack = true;
-        router.replace(`/products/${product.id}`);
+        // Keep the colour they already picked; the product page reads ?color=
+        router.replace(`/products/${product.id}${color ? `?color=${encodeURIComponent(color.id)}` : ''}`);
         return;
       }
       const price = product.sale_price || product.price;
