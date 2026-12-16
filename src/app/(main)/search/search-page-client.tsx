@@ -112,7 +112,7 @@ export default function SearchPageClient() {
     <div className="min-h-screen p-8">
       {/* Header */}
       <div className="flex flex-col justify-between items-center mb-8">
-        <h1 className="text-4xl font-semibold">{count} {t('search_results_for')} "{filterState.searchQuery}"</h1>
+        <h1 className="text-4xl font-semibold">{count} {t('search_results_for')} &quot;{filterState.searchQuery}&quot;</h1>
         <div className="flex justify-between items-center mt-16 w-full">
           <FilterButton onClick={() => setIsFilterOpen(true)} />
           <Grid hideOnMobile />

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import styles from '@/styles/wishlist.module.css';
 import { useTranslation } from '@/lib/i18n-utils';
 
-export default function emptyWishList(){
+export default function EmptyWishList(){
   const { t } = useTranslation();
   
   return (

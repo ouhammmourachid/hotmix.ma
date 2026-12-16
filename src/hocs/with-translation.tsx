@@ -10,10 +10,12 @@ import { useTranslation } from '@/lib/i18n-utils';
 export function withTranslation<P extends object>(
   Component: React.ComponentType<P & { t: (key: string) => string; isRTL: boolean }>
 ): React.FC<P> {
-  return (props: P) => {
+  const WithTranslation = (props: P) => {
     const { t, language } = useTranslation();
     const isRTL = language === 'ar';
     
     return <Component {...props} t={t} isRTL={isRTL} />;
   };
+  WithTranslation.displayName = `withTranslation(${Component.displayName || Component.name || 'Component'})`;
+  return WithTranslation;
 }

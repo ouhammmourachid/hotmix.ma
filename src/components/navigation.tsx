@@ -88,13 +88,13 @@ export default function Navigation({
           <NavigationMenu.List className="flex gap-8 items-center">
             <NavigationMenu.Item>
               <NavigationMenu.Link asChild>
-                <a href="/" className={linkClass}>{t('nav_home')}</a>
+                <Link href="/" className={linkClass}>{t('nav_home')}</Link>
               </NavigationMenu.Link>
             </NavigationMenu.Item>
 
             <NavigationMenu.Item>
               <NavigationMenu.Link asChild>
-                <a href="/products/" className={linkClass}>{t('nav_all_products')}</a>
+                <Link href="/products/" className={linkClass}>{t('nav_all_products')}</Link>
               </NavigationMenu.Link>
             </NavigationMenu.Item>
 
