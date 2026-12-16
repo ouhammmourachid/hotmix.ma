@@ -12,6 +12,7 @@ import CartItem from '@/types/cart-item';
 import { useApiService } from '@/services/api.service';
 import Size from '@/types/size';
 import Color from '@/types/color';
+import { defaultOption, missingOption } from '@/lib/product-options';
 import Product from '@/types/product';
 import SuccessModal from '@/components/modal/success-modal';
 import { useTranslation } from '@/lib/i18n-utils';
@@ -91,9 +92,18 @@ export default function CheckoutForm() {
     const rawQuantity = parseInt(urlParams.get('quantity') || '1', 10);
     const quantity = isNaN(rawQuantity) || rawQuantity < 1 ? 1 : rawQuantity;
 
+    let sentBack = false;
     const showProduct = (product: Product) => {
-      const size = product.sizes?.find((size: Size) => size.id === sizeId);
-      const color = product.colors?.find((color: Color) => color.id === colorId);
+      if (sentBack) return;
+      const size = product.sizes?.find((size: Size) => size.id === sizeId) ?? defaultOption(product.sizes);
+      const color = product.colors?.find((color: Color) => color.id === colorId) ?? defaultOption(product.colors);
+      // A Buy now link opened without its size or colour (new tab, shared link): send the
+      // shopper back to choose rather than taking an order with no size
+      if (missingOption(product, size, color)) {
+        sentBack = true;
+        router.replace(`/products/${product.id}`);
+        return;
+      }
       const price = product.sale_price || product.price;
       setCheckoutState({
         items: [{

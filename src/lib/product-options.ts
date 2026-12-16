@@ -18,7 +18,8 @@ export function missingOption(
   size?: SizeType,
   color?: Color,
 ): MissingOption {
-  if ((product.sizes?.length ?? 0) > 0 && !size) return 'size';
+  // Colour first: it sits above the size row on the product page and in the modals
   if ((product.colors?.length ?? 0) > 0 && !color) return 'color';
+  if ((product.sizes?.length ?? 0) > 0 && !size) return 'size';
   return null;
 }

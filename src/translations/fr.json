@@ -331,6 +331,7 @@
   "auth_resend_in": "Renvoyer le code dans %(seconds)s s",
   "auth_code_help": "Le code peut mettre une minute à arriver. Si vous ne le voyez pas, regardez dans vos spams ou l'onglet Promotions. Il expire au bout de quelques minutes.",
   "auth_code_resent": "Nous vous avons envoyé un nouveau code.",
+  "auth_wait_new_code": "Veuillez patienter %(seconds)s s avant de demander un code pour une autre adresse e-mail.",
   "auth_err_send": "Impossible d'envoyer le code. Vérifiez votre adresse e-mail et réessayez.",
   "auth_err_invalid_code": "Ce code est incorrect ou a expiré. Vérifiez-le, ou demandez un nouveau code.",
   "auth_err_too_many_codes": "Trop de codes incorrects. Demandez un nouveau code pour réessayer.",

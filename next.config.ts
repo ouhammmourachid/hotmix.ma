@@ -55,10 +55,11 @@ const contentSecurityPolicyReportOnly = [
   "media-src 'self' blob:",
 ].join("; ");
 
-// The parts that can't break the store are enforced now: nobody can frame the site
-// (clickjacking of checkout), and plugins and <base> tricks are blocked.
+// The parts that can't break the store are enforced now: only the site itself and
+// PostHog (heatmaps, toolbar) can frame it, so checkout can't be clickjacked, and
+// plugins and <base> tricks are blocked.
 const contentSecurityPolicy = [
-  "frame-ancestors 'none'",
+  "frame-ancestors 'self' https://us.posthog.com",
   "base-uri 'self'",
   "object-src 'none'",
   "form-action 'self'",
@@ -69,7 +70,7 @@ const securityHeaders = [
   // HTTPS only for two years. Not includeSubDomains/preload: other hotmix.ma subdomains
   // would have to be HTTPS-only too, which this repo can't check.
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
-  { key: "X-Frame-Options", value: "DENY" },
+  // No X-Frame-Options: it can't allow PostHog, and frame-ancestors above replaces it
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },

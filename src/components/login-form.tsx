@@ -106,6 +106,12 @@ export function LoginForm() {
         setStep('otp');
         return;
       }
+      // Another email during the cooldown waits too, so switching between addresses
+      // can't be used to send codes back to back
+      if (secondsLeft > 0) {
+        showError(t('auth_wait_new_code', { seconds: String(secondsLeft) }));
+        return;
+      }
       setIsLoading(true);
       try {
         await sendCode(email.trim());

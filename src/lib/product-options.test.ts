@@ -19,9 +19,10 @@ describe('missingOption (#25, #26)', () => {
     expect(missingOption({})).toBeNull();
   });
 
-  test('asks for the size first, then the colour', () => {
+  test('asks for the colour first, then the size, matching the page order', () => {
     const product = { sizes: [size], colors: [color] };
-    expect(missingOption(product)).toBe('size');
+    expect(missingOption(product)).toBe('color');
+    expect(missingOption(product, undefined, color)).toBe('size');
     expect(missingOption(product, size)).toBe('color');
     expect(missingOption(product, size, color)).toBeNull();
   });

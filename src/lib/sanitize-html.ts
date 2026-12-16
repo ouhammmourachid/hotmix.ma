@@ -1,8 +1,9 @@
 import DOMPurify from 'dompurify';
 
 // Product descriptions are written by staff in PocketBase and shown as HTML. Only
-// formatting survives: no scripts, event handlers, styles, forms or frames, so a
-// compromised or careless admin account can't run code in customers' browsers.
+// formatting survives: no scripts, event handlers, forms or frames, so a compromised
+// or careless admin account can't run code in customers' browsers. Text direction and
+// simple inline styling from a rich-text editor (alignment, colour, weight) are kept.
 const ALLOWED_TAGS = [
   'p', 'br', 'hr', 'span', 'div',
   'strong', 'b', 'em', 'i', 'u', 's', 'small', 'sub', 'sup', 'mark',
@@ -10,8 +11,35 @@ const ALLOWED_TAGS = [
   'ul', 'ol', 'li',
   'table', 'thead', 'tbody', 'tr', 'th', 'td',
   'a', 'img',
+  'section', 'figure', 'figcaption', 'pre', 'code',
 ];
-const ALLOWED_ATTR = ['href', 'title', 'target', 'src', 'alt', 'width', 'height', 'colspan', 'rowspan'];
+const ALLOWED_ATTR = [
+  'href', 'title', 'target', 'src', 'alt', 'width', 'height', 'colspan', 'rowspan',
+  'dir', 'style',
+];
+
+// Inline styles are cut down to these properties, so a description can't cover the
+// page (position, z-index) or load anything (url()).
+const ALLOWED_STYLES = new Set([
+  'text-align', 'direction', 'color', 'background-color',
+  'font-weight', 'font-style', 'text-decoration', 'font-size', 'line-height',
+]);
+
+export function cleanStyle(style: string): string {
+  return style
+    .split(';')
+    .map((rule) => {
+      const at = rule.indexOf(':');
+      if (at < 0) return '';
+      const name = rule.slice(0, at).trim().toLowerCase();
+      const value = rule.slice(at + 1).trim();
+      if (!ALLOWED_STYLES.has(name) || !value) return '';
+      if (/url\s*\(|expression\s*\(|[\\<>]/i.test(value)) return '';
+      return `${name}: ${value}`;
+    })
+    .filter(Boolean)
+    .join('; ');
+}
 
 let hooksAdded = false;
 
@@ -19,6 +47,12 @@ function addHooks() {
   if (hooksAdded) return;
   hooksAdded = true;
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+    const style = node.getAttribute('style');
+    if (style !== null) {
+      const cleaned = cleanStyle(style);
+      if (cleaned) node.setAttribute('style', cleaned);
+      else node.removeAttribute('style');
+    }
     if (node.tagName === 'A') {
       // Links that open a new tab can't reach back into the store's window
       if (node.getAttribute('target') === '_blank') {
