@@ -1,6 +1,6 @@
 import { Heart, Eye, Trash2, ShoppingCart } from "lucide-react";
 import ProductModal from "@/components/modal/product-modal";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import QuickAddModal from "@/components/modal/quick-add-modal";
 import Link from "next/link";
 import Image from "next/image";
@@ -14,6 +14,7 @@ import Size from "@/types/size";
 import { formatPrice } from "@/lib/utils";
 import { Discount } from "@/components/ui/discount";
 import { useTranslation } from "@/lib/i18n-utils";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 // Simple Size component for displaying size options
 const SizeComponent = ({ size, className }: { size: Size; className?: string }) => (
@@ -37,6 +38,7 @@ export default function HorizontalProductCard({
   const [zoomActive, setZoomActive] = useState(false); const [firstTransitionDone, setFirstTransitionDone] = useState(false);
   const { addToWithList, removeFromWithList, isInWithList } = useWishlist();
   const { openCart } = useCartModal();
+  const safeDescription = useMemo(() => sanitizeHtml(product.description), [product.description]);
   const animationConfig = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.5 } };
 
   // Transition timing in ms (2000ms = 2 seconds)
@@ -220,7 +222,7 @@ export default function HorizontalProductCard({
             {/* Description - visible on larger screens */}
             <div
               className="text-gray-300 w-3/4 hidden md:block mt-3 mb-4 prose prose-sm prose-invert max-w-none line-clamp-3"
-              dangerouslySetInnerHTML={{ __html: product.description }}
+              dangerouslySetInnerHTML={{ __html: safeDescription }}
             />
 
             {/* Mobile Layout: Sizes and Buttons */}
