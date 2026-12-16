@@ -326,5 +326,14 @@
   "checkout_err_phone_prefix": "Le numéro de téléphone doit commencer par 0, +212 ou 212",
   "checkout_err_load": "Impossible de charger ce produit. Vérifiez votre connexion et réessayez.",
   "checkout_try_again": "Réessayer",
-  "checkout_back_to_product": "Retour au produit"
+  "checkout_back_to_product": "Retour au produit",
+  "auth_resend_code": "Renvoyer le code",
+  "auth_resend_in": "Renvoyer le code dans %(seconds)s s",
+  "auth_code_help": "Le code peut mettre une minute à arriver. Si vous ne le voyez pas, regardez dans vos spams ou l'onglet Promotions. Il expire au bout de quelques minutes.",
+  "auth_code_resent": "Nous vous avons envoyé un nouveau code.",
+  "auth_err_send": "Impossible d'envoyer le code. Vérifiez votre adresse e-mail et réessayez.",
+  "auth_err_invalid_code": "Ce code est incorrect ou a expiré. Vérifiez-le, ou demandez un nouveau code.",
+  "auth_err_too_many_codes": "Trop de codes incorrects. Demandez un nouveau code pour réessayer.",
+  "auth_err_rate_limited": "Trop de tentatives. Patientez quelques minutes puis réessayez.",
+  "auth_err_network": "Pas de connexion. Vérifiez votre accès à Internet et réessayez."
 }

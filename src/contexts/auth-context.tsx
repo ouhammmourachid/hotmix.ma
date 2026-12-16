@@ -3,6 +3,13 @@ import React, { createContext, useState, useEffect } from "react";
 import pb from "@/lib/pocketbase";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
+import {
+    baseUsername,
+    usernameWithSuffix,
+    classifyCreateUserError,
+    OtpError,
+    otpErrorFromStatus,
+} from "@/lib/otp-signup";
 
 interface AuthContextType {
     user: any;
@@ -88,38 +95,50 @@ export const AuthProvider = ({ children }: { children: React.ReactElement }) => 
         return password;
     };
 
-    const requestOtp = async (email: string) => {
-        console.log("requestOtp called for:", email);
+    const createAccount = async (email: string, username: string) => {
+        // Random password the customer never uses: sign-in is by emailed code only
+        const randomPassword = generateStrongPassword();
+        await pb.collection("users").create({
+            email,
+            username,
+            password: randomPassword,
+            passwordConfirm: randomPassword,
+            emailVisibility: true,
+        });
+    };
 
-        // 1. Try to create the user if they don't exist
-        try {
-            // Generate username from email (e.g., rachidouhammou21@gmail.com -> rachidouhammou21)
-            const username = email.split('@')[0];
-
-            // Generate a random strong password (user won't need it, they'll use OTP)
-            const randomPassword = generateStrongPassword();
-
-            await pb.collection("users").create({
-                email,
-                username,
-                password: randomPassword,
-                passwordConfirm: randomPassword,
-                emailVisibility: true,
-            });
-            console.log("New user created successfully");
-        } catch (err: any) {
-            // User likely already exists, which is fine
-            console.log("User already exists, proceeding with OTP request");
+    // Make sure an account exists for this email, so PocketBase sends a real code.
+    // PocketBase answers requestOTP for an unknown email with a dummy otpId and sends
+    // nothing, so a failed create must not be silently ignored.
+    const ensureAccount = async (email: string) => {
+        const usernames = [baseUsername(email), usernameWithSuffix(email), usernameWithSuffix(email)];
+        for (const username of usernames) {
+            try {
+                await createAccount(email, username);
+                return;
+            } catch (err) {
+                const failure = classifyCreateUserError(err);
+                if (failure === 'exists' || failure === 'server_managed' || failure === 'unknown') return;
+                if (failure === 'username_taken') continue;
+                if (failure === 'rate_limited') throw new OtpError('rate_limited', err);
+                if (failure === 'network') throw new OtpError('network', err);
+                throw new OtpError('send_failed', err);
+            }
         }
+        // Every username was refused: the code request below would send nothing
+        throw new OtpError('send_failed');
+    };
 
-        // 2. Request OTP (works for both new and existing users)
+    const requestOtp = async (email: string) => {
+        // Trim only: existing accounts may have been created with capital letters
+        const normalizedEmail = email.trim();
+        await ensureAccount(normalizedEmail);
+
         try {
-            const response = await pb.collection("users").requestOTP(email);
-            console.log("OTP requested successfully:", response);
+            const response = await pb.collection("users").requestOTP(normalizedEmail);
             return { success: true, otpId: response.otpId };
-        } catch (err: any) {
-            console.error("requestOTP failed:", err);
-            throw err;
+        } catch (err) {
+            throw otpErrorFromStatus(err, 'send_failed');
         }
     };
 
@@ -139,8 +158,9 @@ export const AuthProvider = ({ children }: { children: React.ReactElement }) => 
             router.push("/account");
             router.refresh();
             return authData;
-        } catch (error: any) {
-            throw error;
+        } catch (error) {
+            // PocketBase gives the same 400 for a wrong and an expired code
+            throw otpErrorFromStatus(error, 'invalid_code');
         }
     };
 
