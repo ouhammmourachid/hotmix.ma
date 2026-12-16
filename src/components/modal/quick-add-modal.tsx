@@ -3,7 +3,8 @@ import { Discount } from '@/components/ui/discount';
 import { Check } from 'lucide-react';
 import filterStyles from '@/styles/filter.module.css';
 import Color from '@/types/color';
-import { Size, ThreeButtons, XButton, QuantityChanger } from '@/components/small-pieces';
+import { Size, ThreeButtons, XButton, QuantityChanger, OptionLabel } from '@/components/small-pieces';
+import { useProductOptions } from '@/hooks/use-product-options';
 import ModalLayout from '@/components/modal/modal-layout';
 import Product from '@/types/product';
 import SizeType from '@/types/size';
@@ -26,8 +27,16 @@ export default function QuickAddModal({
   onCartOpen?: () => void,
 }) {
   const [quantity, setQuantity] = useState(1);
-  const [selectedSize, setSelectedSize] = useState<SizeType | undefined>(product.sizes?.[0]);
-  const [selectedColor, setSelectedColor] = useState<Color | undefined>(product.colors?.[0]);
+  const {
+    selectedSize,
+    selectedColor,
+    selectSize,
+    selectColor,
+    requireOptions,
+    missing,
+    sizeRowRef,
+    colorRowRef,
+  } = useProductOptions(product);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const modalRef = useRef(null);
   const wasDragged = useRef(false);
@@ -39,7 +48,7 @@ export default function QuickAddModal({
 
   const handleColorSelect = (color: Color) => {
     if (isArchived) return;
-    setSelectedColor(color);
+    selectColor(color);
 
     if (product && product.images && product.images.length > 0) {
       const matchedIndex = product.images.findIndex((img: any) => {
@@ -102,7 +111,9 @@ export default function QuickAddModal({
       ease: [0.32, 0.72, 0, 1] as const
     }
   };
-  const handleClickAddToCart = () => {
+  // Returns whether anything was added, so the cart only opens when it was
+  const handleClickAddToCart = (): boolean => {
+    if (!requireOptions('add_to_cart')) return false;
     addToCart({
       id: 0,
       product: product,
@@ -112,7 +123,7 @@ export default function QuickAddModal({
       price: price
     })
     setQuantity(1);
-    onCartOpen?.();
+    return true;
   }
 
   // Swipe down to dismiss (phones): close past this distance or on a quick flick
@@ -214,8 +225,12 @@ export default function QuickAddModal({
         <div className='mt-4 flex flex-col gap-4'>
           {/* colors */}
           {product.colors && product.colors.length > 0 && (
-            <div className="flex flex-col gap-4">
-              <span>{t('color')}: {selectedColor?.name}</span>
+            <div className="flex flex-col gap-4" ref={colorRowRef}>
+              <OptionLabel
+                label={t('color')}
+                value={selectedColor?.name}
+                placeholder={t('choose_color')}
+                missing={missing === 'color'} />
               <div className="flex gap-2">
                 {product.colors.map((color: Color) => (
                   <div
@@ -245,8 +260,12 @@ export default function QuickAddModal({
           )}
           {/* sizes */}
           {product.sizes && product.sizes.length > 0 && (
-            <div className="flex flex-col gap-4">
-              <span>{t('size')}: {selectedSize?.name}</span>
+            <div className="flex flex-col gap-4" ref={sizeRowRef}>
+              <OptionLabel
+                label={t('size')}
+                value={selectedSize?.name}
+                placeholder={t('choose_size')}
+                missing={missing === 'size'} />
               <div className="flex gap-2">
                 {product.sizes.map((size: SizeType) => (
                   <Size
@@ -254,7 +273,7 @@ export default function QuickAddModal({
                     size={size}
                     selectedSize={selectedSize}
                     isArchived={isArchived}
-                    onClick={() => setSelectedSize(size)}
+                    onClick={() => selectSize(size)}
                   />
                 ))}
               </div>
@@ -275,6 +294,7 @@ export default function QuickAddModal({
             selectedColor={selectedColor}
             isArchived={isArchived}
             onClickAddToCart={handleClickAddToCart}
+            onBeforeBuyNow={() => requireOptions('buy_now')}
             onCartOpen={onCartOpen}
           />
         </div>

@@ -335,5 +335,7 @@
   "auth_err_invalid_code": "Ce code est incorrect ou a expiré. Vérifiez-le, ou demandez un nouveau code.",
   "auth_err_too_many_codes": "Trop de codes incorrects. Demandez un nouveau code pour réessayer.",
   "auth_err_rate_limited": "Trop de tentatives. Patientez quelques minutes puis réessayez.",
-  "auth_err_network": "Pas de connexion. Vérifiez votre accès à Internet et réessayez."
+  "auth_err_network": "Pas de connexion. Vérifiez votre accès à Internet et réessayez.",
+  "choose_size": "Choisissez une taille",
+  "choose_color": "Choisissez une couleur"
 }

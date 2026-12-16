@@ -16,7 +16,8 @@ export default function StickyProductFooter({                                  p
                                   product:Product
                                   quantity:number
                                   setQuantity:React.Dispatch<React.SetStateAction<number>>,
-                                  onClickAddToCart:()=>any,
+                                  // Returns false when nothing was added (no size chosen yet), so the cart stays closed
+                                  onClickAddToCart:()=>boolean|void,
                                   onCartOpen?:()=>void
                                 }) {
     const [isVisible, setIsVisible] = useState(false);
@@ -79,8 +80,8 @@ export default function StickyProductFooter({                                  p
             disabled={isArchived}
             onClick={() => {
               if (!isArchived) {
-                onClickAddToCart();
-                onCartOpen?.();
+                const added = onClickAddToCart();
+                if (added !== false) onCartOpen?.();
               }
             }}
             className={`${styles.sticky_product_footer_button} text-subhead sm:text-body flex-1 sm:flex-initial min-w-0 ${
