@@ -162,7 +162,12 @@ function buildEvent(order, entry) {
     value = 0;
     items.forEach((it) => (value += (it.getFloat("price") || 0) * (it.getInt("quantity") || 1)));
   }
-  value += order.getFloat("shipping_price") || 0;
+  // Shipping, like the browser's Pixel value. The live shop's orders keep no shipping price, so
+  // it comes from the city then (the same prices the checkout uses).
+  const lib = require(`${__hooks}/hotmix_lib.js`);
+  value += lib.fieldOf(order, "shipping_price")
+    ? order.getFloat("shipping_price") || 0
+    : lib.shippingPriceFor(order.getString("city"));
 
   const visitor = entry.visitor || {};
   const userData = { country: [sha256("ma")] };
@@ -236,7 +241,16 @@ function sendQueued() {
     try {
       order = $app.findRecordById(lib.ORDERS, entry.orderId);
     } catch {
-      store.remove(key); // deleted meanwhile
+      // Deleted, rolled back, or (for a route that saves in a transaction) not committed yet.
+      // Give a new entry its full wait before dropping it.
+      if (now - Number(entry.queuedAt) > VISITOR_WAIT_MS) {
+        store.remove(key);
+      } else {
+        updateEntry(key, (e) => {
+          e.nextAt = 0;
+          return e;
+        });
+      }
       continue;
     }
     const payload = { data: [buildEvent(order, entry)], access_token: env("HOTMIX_META_CAPI_TOKEN") };

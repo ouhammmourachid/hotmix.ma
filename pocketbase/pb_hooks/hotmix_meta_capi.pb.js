@@ -17,7 +17,14 @@
 // by the browser alone, and orders the shop enters by hand aren't sent at all.
 
 // Every new order waits briefly in the queue...
-onRecordAfterCreateSuccess((e) => {
+//
+// This is queued once the save itself has run, not from onRecordAfterCreateSuccess: PocketBase
+// loads hook files in no fixed order, and an after-create handler elsewhere that doesn't call
+// e.next() (the shop's notifications.pb.js is one) would skip this one on some restarts. Every
+// handler on the save itself has to call e.next(), or the order wouldn't be saved. If the save
+// is rolled back later, the queued order isn't found and is dropped.
+onRecordCreate((e) => {
+  e.next();
   try {
     const capi = require(`${__hooks}/hotmix_capi_lib.js`);
     const lib = require(`${__hooks}/hotmix_lib.js`);
@@ -25,7 +32,6 @@ onRecordAfterCreateSuccess((e) => {
   } catch (err) {
     $app.logger().warn("hotmix capi: could not queue the purchase", "error", String(err));
   }
-  e.next();
 }, require(`${__hooks}/hotmix_lib.js`).ORDERS);
 
 // ...and the website's order route, once it has succeeded, says who placed it. The order record
@@ -34,9 +40,20 @@ routerUse((e) => {
   if (e.request.method !== "POST" || e.request.url.path !== "/api/orders/create-full") return e.next();
   const capi = require(`${__hooks}/hotmix_capi_lib.js`);
   if (!capi.enabled()) return e.next();
+  // Read the raw body the same way the route does, parse it here, then rewind it so the route
+  // reads it whole. requestInfo() would parse a form body for good, and can stop part way through
+  // a body it can't parse, leaving the route an empty body.
   let body = {};
+  let raw = "";
   try {
-    body = e.requestInfo().body || {};
+    // No size cap here: a cap would cut a long body short, and reread() would then lose the rest.
+    raw = readerToString(e.request.body);
+  } catch {}
+  try {
+    if (typeof e.request.body.reread === "function") e.request.body.reread();
+  } catch {}
+  try {
+    body = JSON.parse(raw) || {};
   } catch {}
   e.next();
   // Only when the route answered with success (it may answer an error without throwing)

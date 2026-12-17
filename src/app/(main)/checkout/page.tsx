@@ -376,15 +376,20 @@ export default function CheckoutForm() {
     } catch (error) {
       // The server answers 400 with the products it refused (e.g. archived but still in the cart).
       // The order checks in pocketbase/pb_hooks/hotmix_orders_guard.pb.js answer with
-      // data.hotmix_order_item.code instead.
+      // data.hotmix_order_item.code, or, through the shop's order route, which passes on only the
+      // message, with the code in brackets at the start of details.
       const body = (error as {
         response?: {
           code?: string;
+          details?: string;
           products?: { name?: string }[];
           data?: { hotmix_order_item?: { code?: string } };
         };
       })?.response;
-      const itemCode = body?.data?.hotmix_order_item?.code;
+      const itemCode = body?.data?.hotmix_order_item?.code
+        ?? (typeof body?.details === 'string'
+          ? /^\[(item_invalid|item_unavailable)\]/.exec(body.details)?.[1]
+          : undefined);
       const isUnavailable = body?.code === 'products_unavailable' || body?.code === 'item_invalid'
         || itemCode === 'item_unavailable';
       const needsCartCheck = itemCode === 'item_invalid';

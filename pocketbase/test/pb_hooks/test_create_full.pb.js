@@ -1,6 +1,9 @@
 // TEST ONLY: stand-in for the shop's real /api/orders/create-full, trusting the browser like #24 describes
+// It reads the raw body, like the real route does, so a hook that consumes the body shows here.
 routerAdd("POST", "/api/orders/create-full", (e) => {
-  const body = e.requestInfo().body;
+  const raw = readerToString(e.request.body);
+  if (!raw) return e.json(400, { error: "Empty request body" });
+  const body = JSON.parse(raw);
   let orderId = "";
   $app.runInTransaction((tx) => {
     const order = new Record(tx.findCollectionByNameOrId("orders"));

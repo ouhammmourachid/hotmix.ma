@@ -75,6 +75,7 @@ check "quantity 1000 refused" "400" "$(bad "{\"product\":\"prodbag00000002\",\"q
 check "archived product refused" "400" "$(bad "{\"product\":\"prodold00000003\",\"quantity\":1}")"
 check "refused orders leave nothing behind" "1" "$(admin_get orders "" | field '["totalItems"]')"
 check "refused item says which kind of problem" "item_invalid" "$(order "{$BASE,\"city\":\"Fes\",\"shipping_price\":30,\"payment\":{\"method\":\"At Delivery\",\"status\":\"pending\"},\"items\":[{\"product\":\"prodbag00000002\",\"quantity\":0}]}" | field '["data"]["hotmix_order_item"]["code"]')"
+check "the code also leads the message, for routes that pass on only the message" "[item_invalid]" "$(order "{$BASE,\"city\":\"Fes\",\"shipping_price\":30,\"payment\":{\"method\":\"At Delivery\",\"status\":\"pending\"},\"items\":[{\"product\":\"prodbag00000002\",\"quantity\":0}]}" | field '["message"].split(" ")[0]')"
 STAFF_ID=$(curl -s -X POST "$URL/api/collections/orders/records" -H "Authorization: $TOKEN" -H 'content-type: application/json' \
   -d '{"full_name":"Shop Order","phone_number":"0611111111","city":"Rabat","shipping_price":0,"payment":{"method":"At Delivery","status":"completed"}}' | field '["id"]')
 check "the shop's own order keeps its free shipping" "0" "$(admin_get orders "filter=(id='$STAFF_ID')" | field '["items"][0]["shipping_price"]')"

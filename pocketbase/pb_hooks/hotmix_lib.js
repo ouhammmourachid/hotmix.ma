@@ -192,8 +192,13 @@ function isOrderItem(record) {
 
 // The storefront recognises these by data.hotmix_order_item.code ("item_invalid" or
 // "item_unavailable") and shows its own translated message
+// The code is also put at the start of the message, because the shop's order route answers with
+// only the message ({error, details}), and the checkout reads the code from there.
 function badItem(message, code) {
-  return new BadRequestError(message, { hotmix_order_item: new ValidationError(code || "item_invalid", message) });
+  const itemCode = code || "item_invalid";
+  return new BadRequestError(`[${itemCode}] ${message}`, {
+    hotmix_order_item: new ValidationError(itemCode, message),
+  });
 }
 
 // Ids and names (lowercase) of the records a product links to in one of its relation fields
