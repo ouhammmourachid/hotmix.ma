@@ -10,7 +10,7 @@ import styles from '@/styles/cart.module.css';
 import { formatPrice } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n-utils';
 
-const emptyCart = (onClose: () => void) => {
+function EmptyCart({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   return (
     <div className={styles.empty_cart}>
@@ -158,7 +158,7 @@ export function RenderCartItems({
     <div className={styles.render_cart_items}>
       {
         cartItems.length === 0 ?
-          emptyCart(onClose) :
+          <EmptyCart onClose={onClose} /> :
           <><ScrollArea className="flex-1 mb-[80px]">
             <div className="flex flex-col gap-0">
               {cartItems.map((item: any, index: number) => (

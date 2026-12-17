@@ -12,10 +12,11 @@ import CartItem from '@/types/cart-item';
 import { useApiService } from '@/services/api.service';
 import Size from '@/types/size';
 import Color from '@/types/color';
+import { defaultOption, missingOption } from '@/lib/product-options';
 import Product from '@/types/product';
 import SuccessModal from '@/components/modal/success-modal';
 import { useTranslation } from '@/lib/i18n-utils';
-import { trackPurchase } from '@/lib/pixel';
+import { trackPurchase, trackInitiateCheckout } from '@/lib/pixel';
 import posthog from 'posthog-js';
 import { CitySelect, CityItem } from '@/components/ui/city-select';
 import { getShippingPrice, DEFAULT_SHIPPING_PRICE } from '@/lib/shipping';
@@ -91,9 +92,19 @@ export default function CheckoutForm() {
     const rawQuantity = parseInt(urlParams.get('quantity') || '1', 10);
     const quantity = isNaN(rawQuantity) || rawQuantity < 1 ? 1 : rawQuantity;
 
+    let sentBack = false;
     const showProduct = (product: Product) => {
-      const size = product.sizes?.find((size: Size) => size.id === sizeId);
-      const color = product.colors?.find((color: Color) => color.id === colorId);
+      if (sentBack) return;
+      const size = product.sizes?.find((size: Size) => size.id === sizeId) ?? defaultOption(product.sizes);
+      const color = product.colors?.find((color: Color) => color.id === colorId) ?? defaultOption(product.colors);
+      // A Buy now link opened without its size or colour (new tab, shared link): send the
+      // shopper back to choose rather than taking an order with no size
+      if (missingOption(product, size, color)) {
+        sentBack = true;
+        // Keep the colour they already picked; the product page reads ?color=
+        router.replace(`/products/${product.id}${color ? `?color=${encodeURIComponent(color.id)}` : ''}`);
+        return;
+      }
       const price = product.sale_price || product.price;
       setCheckoutState({
         items: [{
@@ -151,6 +162,10 @@ export default function CheckoutForm() {
       total_items: checkoutState.totalItems,
       product_ids: checkoutState.items.map(item => String(item.product.id)),
     });
+    trackInitiateCheckout(
+      checkoutState.items.map(item => ({ id: String(item.product.id), quantity: item.quantity })),
+      checkoutState.subtotal,
+    );
   }, [checkoutState]);
 
   const [formData, setFormData] = useState<{
@@ -337,7 +352,9 @@ export default function CheckoutForm() {
       // matching the server, which counts the window from when the order was created
       if (orderId && !merged) rememberOpenOrder(orderId);
       // Only report the purchase once the order is actually saved
-      trackPurchase(orderValue, 'MAD', productIds);
+      // The order id lets Meta match this with a server-side Purchase later. Items merged into
+      // an earlier order are a second purchase on the same id, so they get their own event id.
+      trackPurchase(orderValue, 'MAD', productIds, orderId && !merged ? orderId : undefined);
       posthog.capture('order_completed', {
         order_id: orderId,
         merged_into_previous_order: merged,
@@ -357,15 +374,33 @@ export default function CheckoutForm() {
       // replace, not push: otherwise Back returns to this pre-filled checkout and one tap re-orders
       router.replace('/?orderSuccess=true');
     } catch (error) {
-      // The server answers 400 with the products it refused (e.g. archived but still in the cart)
-      const body = (error as { response?: { code?: string; products?: { name?: string }[] } })?.response;
-      const isUnavailable = body?.code === 'products_unavailable' || body?.code === 'item_invalid';
+      // The server answers 400 with the products it refused (e.g. archived but still in the cart).
+      // The order checks in pocketbase/pb_hooks/hotmix_orders_guard.pb.js answer with
+      // data.hotmix_order_item.code, or, through the shop's order route, which passes on only the
+      // message, with the code in brackets at the start of details.
+      const body = (error as {
+        response?: {
+          code?: string;
+          details?: string;
+          products?: { name?: string }[];
+          data?: { hotmix_order_item?: { code?: string } };
+        };
+      })?.response;
+      const itemCode = body?.data?.hotmix_order_item?.code
+        ?? (typeof body?.details === 'string'
+          ? /^\[(item_invalid|item_unavailable)\]/.exec(body.details)?.[1]
+          : undefined);
+      const isUnavailable = body?.code === 'products_unavailable' || body?.code === 'item_invalid'
+        || itemCode === 'item_unavailable';
+      const needsCartCheck = itemCode === 'item_invalid';
       const names = (body?.products ?? []).map(p => p.name).filter(Boolean).join(', ');
-      posthog.capture('order_failed', { value: orderValue, reason: body?.code });
+      posthog.capture('order_failed', { value: orderValue, reason: body?.code ?? itemCode });
       setIsSubmitting(false);
       setFormError(isUnavailable
         ? `${t('checkout_err_unavailable')}${names ? ` (${names})` : ''}`
-        : t('checkout_err_submit'));
+        : needsCartCheck
+          ? t('checkout_err_item_check')
+          : t('checkout_err_submit'));
     }
   }
 

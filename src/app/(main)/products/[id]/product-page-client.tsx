@@ -1,12 +1,11 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
-import { ThreeButtons, Size, QuantityChanger } from '@/components/small-pieces';
+import { ThreeButtons, Size, QuantityChanger, OptionLabel } from '@/components/small-pieces';
 import ProductDetails from '@/components/product/product-details';
 import RecommendedProducts from '@/components/product/recommended-products';
 import StickyProductFooter from '@/components/product/sticky-product-footer';
 import { useCart } from '@/contexts/cart-context';
-import SizeType from '@/types/size';
 import { use } from 'react';
 import { notFound } from 'next/navigation';
 import { useApiService } from '@/services/api.service';
@@ -17,6 +16,8 @@ import { useTranslation } from '@/lib/i18n-utils';
 import { useCartModal } from '@/contexts/cart-modal-context';
 import filterStyles from '@/styles/filter.module.css';
 import Color from '@/types/color';
+import { useProductOptions } from '@/hooks/use-product-options';
+import { trackViewContent } from '@/lib/pixel';
 
 import ProductImageLightbox from '@/components/product/product-image-lightbox';
 import ProductGallery from '@/components/product/product-gallery';
@@ -64,8 +65,17 @@ export default function ProductPageClient({ params, initialProduct }: {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const { addToCart, totalItems } = useCart();
   const api = useApiService();
-  const [selectedSize, setSelectedSize] = useState<SizeType | undefined>(initialProduct?.sizes?.[0]);
-  const [selectedColor, setSelectedColor] = useState<Color | undefined>(initialProduct?.colors?.[0]);
+  const {
+    selectedSize,
+    selectedColor,
+    selectSize,
+    selectColor,
+    resetOptions,
+    requireOptions,
+    missing,
+    sizeRowRef,
+    colorRowRef,
+  } = useProductOptions(product);
   const [price, setPrice] = useState<number>(initialProduct ? (initialProduct.sale_price || initialProduct.price) : 0);
   // Fetch product data from API
   useEffect(() => {
@@ -76,7 +86,7 @@ export default function ProductPageClient({ params, initialProduct }: {
         ? initialProduct.colors?.find((c: Color) => String(c.id) === colorParam)
         : undefined;
       if (urlColor) {
-        setSelectedColor(urlColor);
+        selectColor(urlColor);
         const imageIndex = findColorImageIndex(initialProduct, urlColor);
         if (imageIndex !== -1) setCurrentImageIndex(imageIndex);
       }
@@ -91,22 +101,16 @@ export default function ProductPageClient({ params, initialProduct }: {
           setProduct(response.data);
           setPrice(response.data.sale_price ? response.data.sale_price : response.data.price);
 
-          // Initialize selected size with the first available size
-          if (response.data.sizes && response.data.sizes.length > 0) {
-            setSelectedSize(response.data.sizes[0]);
-          }
-          if (response.data.colors && response.data.colors.length > 0) {
-            // Preselect the color given in the URL (?color=<colorId>), falling back to the first one
-            const colorParam = new URLSearchParams(window.location.search).get('color');
-            const urlColor = colorParam
-              ? response.data.colors.find((c: Color) => String(c.id) === colorParam)
-              : undefined;
-            const initialColor = urlColor ?? response.data.colors[0];
-            setSelectedColor(initialColor);
-            if (urlColor) {
-              const imageIndex = findColorImageIndex(response.data, urlColor);
-              if (imageIndex !== -1) setCurrentImageIndex(imageIndex);
-            }
+          // Preselect the color given in the URL (?color=<colorId>); otherwise only a
+          // single size or colour is picked for the shopper
+          const colorParam = new URLSearchParams(window.location.search).get('color');
+          const urlColor = colorParam
+            ? response.data.colors?.find((c: Color) => String(c.id) === colorParam)
+            : undefined;
+          resetOptions(response.data, urlColor);
+          if (urlColor) {
+            const imageIndex = findColorImageIndex(response.data, urlColor);
+            if (imageIndex !== -1) setCurrentImageIndex(imageIndex);
           }
 
           setError(null);
@@ -127,9 +131,17 @@ export default function ProductPageClient({ params, initialProduct }: {
     fetchProduct();
   }, [productId]);
 
+  // Meta Pixel ViewContent, once per product shown
+  const trackedProductId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!product || trackedProductId.current === String(product.id)) return;
+    trackedProductId.current = String(product.id);
+    trackViewContent(product);
+  }, [product]);
+
   const handleColorSelect = (color: Color) => {
     if (isArchived) return;
-    setSelectedColor(color);
+    selectColor(color);
 
     // Keep the selected color in the URL so the link can be shared
     const url = new URL(window.location.href);
@@ -142,19 +154,21 @@ export default function ProductPageClient({ params, initialProduct }: {
     }
   };
 
-  const handleClickAddToCart = () => {
-    if (product && selectedSize) {
-      addToCart({
-        id: totalItems,
-        product: product,
-        size: selectedSize,
-        color: selectedColor,
-        quantity: quantity,
-        price: price
-      });
-      setQuantity(1);
-      openCart();
-    }
+  // Products without sizes (one-size items, accessories) go straight in; otherwise the
+  // shopper is sent to the size or colour row first. Returns whether anything was added.
+  const handleClickAddToCart = (): boolean => {
+    if (!product || !requireOptions('add_to_cart')) return false;
+    addToCart({
+      id: totalItems,
+      product: product,
+      size: selectedSize,
+      color: selectedColor,
+      quantity: quantity,
+      price: price
+    });
+    setQuantity(1);
+    openCart();
+    return true;
   };
 
   // Show loading state — skeleton that matches page layout to prevent CLS
@@ -236,11 +250,14 @@ export default function ProductPageClient({ params, initialProduct }: {
 
             <div>
               {product.colors && product.colors.length > 0 && (
-                <div className="mb-4">
+                <div className="mb-4" ref={colorRowRef}>
                   <div className="flex justify-between mb-2">
-                    <span className="text-subhead font-medium text-label-2">
-                      {t('color')}: {selectedColor?.name}
-                    </span>
+                    <OptionLabel
+                      className="text-subhead font-medium text-label-2"
+                      label={t('color')}
+                      value={selectedColor?.name}
+                      placeholder={t('choose_color')}
+                      missing={missing === 'color'} />
                   </div>
                   <div className="flex flex-wrap gap-3 p-[3px]">
                     {product.colors.map(color => (
@@ -269,22 +286,29 @@ export default function ProductPageClient({ params, initialProduct }: {
                   </div>
                 </div>
               )}
-              <div className="flex justify-between mb-2">
-                <span className="text-subhead font-medium text-label-2">
-                  {t('size')}: {selectedSize?.name}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {product.sizes?.map(size => (
-                  <Size
-                    key={size.id}
-                    size={size}
-                    selectedSize={selectedSize}
-                    isArchived={isArchived}
-                    onClick={() => setSelectedSize(size)}
-                  />
-                ))}
-              </div>
+              {product.sizes && product.sizes.length > 0 && (
+                <div ref={sizeRowRef}>
+                  <div className="flex justify-between mb-2">
+                    <OptionLabel
+                      className="text-subhead font-medium text-label-2"
+                      label={t('size')}
+                      value={selectedSize?.name}
+                      placeholder={t('choose_size')}
+                      missing={missing === 'size'} />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {product.sizes.map(size => (
+                      <Size
+                        key={size.id}
+                        size={size}
+                        selectedSize={selectedSize}
+                        isArchived={isArchived}
+                        onClick={() => selectSize(size)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
             <QuantityChanger quantity={quantity} setQuantity={setQuantity} withLabel className={isArchived ? "opacity-50 pointer-events-none" : ""} />
             <ThreeButtons
@@ -297,6 +321,7 @@ export default function ProductPageClient({ params, initialProduct }: {
               isArchived={isArchived}
               className="w-full"
               onClickAddToCart={handleClickAddToCart}
+              onBeforeBuyNow={() => requireOptions('buy_now')}
               onCartOpen={openCart} />
           </div>
         </div>

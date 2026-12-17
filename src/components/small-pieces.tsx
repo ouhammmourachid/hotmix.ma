@@ -56,11 +56,39 @@ export function Size({ size, selectedSize, onClick, className, isArchived }: { s
 
 
 
+// "Size: M", or "Size: Choose a size" until one is picked (in red once the shopper
+// tried to add to cart without choosing)
+export function OptionLabel({
+  label,
+  value,
+  placeholder,
+  missing,
+  className,
+}: {
+  label: string,
+  value?: string,
+  placeholder: string,
+  missing?: boolean,
+  className?: string,
+}) {
+  return (
+    <span className={className}>
+      {label}:{' '}
+      {value ?? (
+        <span className={missing ? 'text-red-500 font-medium' : 'text-label-3'} role={missing ? 'alert' : undefined}>
+          {placeholder}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function ThreeButtons({
   price,
   className,
   onClickAddToCart,
   onCartOpen,
+  onBeforeBuyNow,
   productId,
   selectedSize,
   selectedColor,
@@ -70,8 +98,11 @@ export function ThreeButtons({
 }: {
   price: number,
   className?: string,
-  onClickAddToCart?: () => void,
+  // Return false when nothing was added (e.g. no size chosen yet) to keep the cart closed
+  onClickAddToCart?: () => boolean | void,
   onCartOpen?: () => void,
+  // Return false to stay on the page (e.g. no size chosen yet)
+  onBeforeBuyNow?: () => boolean,
   productId: string,
   selectedSize?: SizeType,
   selectedColor?: Color,
@@ -101,8 +132,8 @@ export function ThreeButtons({
           disabled={isArchived}
           onClick={() => {
             if (!isArchived) {
-              onClickAddToCart?.();
-              onCartOpen?.();
+              const added = onClickAddToCart?.();
+              if (added !== false) onCartOpen?.();
             }
           }}
           className={`${styles.three_buttons_add_to_cart} ${
@@ -129,7 +160,13 @@ export function ThreeButtons({
       {!isArchived && (
         <Link
           href={`/checkout?${buyNowParams.toString()}`}
-          onClick={() => product && saveBuyNowProduct(product)}
+          onClick={(e) => {
+            if (onBeforeBuyNow && !onBeforeBuyNow()) {
+              e.preventDefault();
+              return;
+            }
+            if (product) saveBuyNowProduct(product);
+          }}
           data-button-tracker
           className={styles.three_buttons_quick_buy}
         >

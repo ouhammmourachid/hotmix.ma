@@ -318,6 +318,7 @@
   "checkout_err_empty": "Your order is empty",
   "checkout_err_submit": "There was a problem submitting your order. Please try again.",
   "checkout_err_unavailable": "Some items are no longer available. Please remove them from your cart and try again.",
+  "checkout_err_item_check": "One item in your cart needs a different size, colour or quantity. Please check your cart and try again.",
   "checkout_city": "City",
   "checkout_select_city": "Select your city",
   "checkout_search_city": "Search city...",
@@ -326,5 +327,17 @@
   "checkout_err_phone_prefix": "Phone number must start with 0, +212, or 212",
   "checkout_err_load": "We couldn't load this product. Check your connection and try again.",
   "checkout_try_again": "Try again",
-  "checkout_back_to_product": "Back to product"
+  "checkout_back_to_product": "Back to product",
+  "auth_resend_code": "Resend code",
+  "auth_resend_in": "Resend code in %(seconds)s s",
+  "auth_code_help": "The code can take a minute to arrive. If you don't see it, check your spam or promotions folder. It expires after a few minutes.",
+  "auth_code_resent": "We sent you a new code.",
+  "auth_wait_new_code": "Please wait %(seconds)s s before asking for a code for another email.",
+  "auth_err_send": "We couldn't send the code. Check your email address and try again.",
+  "auth_err_invalid_code": "This code is wrong or has expired. Check it, or send a new code.",
+  "auth_err_too_many_codes": "Too many wrong codes. Send a new code to try again.",
+  "auth_err_rate_limited": "Too many attempts. Please wait a few minutes and try again.",
+  "auth_err_network": "No connection. Check your internet and try again.",
+  "choose_size": "Choose a size",
+  "choose_color": "Choose a colour"
 }

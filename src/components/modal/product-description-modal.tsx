@@ -1,14 +1,16 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { XButton } from '@/components/small-pieces';
 import ModalLayout from '@/components/modal/modal-layout';
 import styles from '@/styles/modal.module.css';
 import { useTranslation } from '@/lib/i18n-utils';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 
 export default function ProductDescriptionModal({ isOpen, onClose, description }: Readonly<{ isOpen: boolean, onClose: () => void, description: string }>) {
   const modalRef = useRef(null);
   const { t, language } = useTranslation();
   const isRTL = language === 'ar';
+  const safeDescription = useMemo(() => sanitizeHtml(description), [description]);
 
   const animationConfig = {
     initial: { x: isRTL ? '-100%' : '100%' },
@@ -51,7 +53,7 @@ export default function ProductDescriptionModal({ isOpen, onClose, description }
         <div className={styles.product_info_body}>
           <div
             className="prose prose-invert max-w-none"
-            dangerouslySetInnerHTML={{ __html: description }}
+            dangerouslySetInnerHTML={{ __html: safeDescription }}
           />
         </div>
       </motion.div>

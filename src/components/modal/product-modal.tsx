@@ -1,7 +1,8 @@
 import React from 'react';
 import { MoveUpRight, Check } from 'lucide-react';
 import { XButton } from '@/components/small-pieces';
-import { Size, ThreeButtons } from '@/components/small-pieces';
+import { Size, ThreeButtons, OptionLabel } from '@/components/small-pieces';
+import { useProductOptions } from '@/hooks/use-product-options';
 import { useState, useRef } from 'react';
 import ModalLayout from '@/components/modal/modal-layout';
 import Product from '@/types/product';
@@ -28,8 +29,16 @@ const ProductModal = ({
   onClose: () => any,
   onCartOpen?: () => void
 }) => {
-  const [selectedSize, setSelectedSize] = useState(product.sizes?.[0]);
-  const [selectedColor, setSelectedColor] = useState<Color | undefined>(product.colors?.[0]);
+  const {
+    selectedSize,
+    selectedColor,
+    selectSize,
+    selectColor,
+    requireOptions,
+    missing,
+    sizeRowRef,
+    colorRowRef,
+  } = useProductOptions(product);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const { addToCart } = useCart()
   const modalRef = useRef(null);
@@ -39,7 +48,7 @@ const ProductModal = ({
 
   const handleColorSelect = (color: Color) => {
     if (isArchived) return;
-    setSelectedColor(color);
+    selectColor(color);
 
     if (product && product.images && product.images.length > 0) {
       const matchedIndex = product.images.findIndex((img: any) => {
@@ -154,11 +163,13 @@ const ProductModal = ({
           </div>
           {/* Color selector */}
           {product.colors && product.colors.length > 0 && (
-            <div className="mb-6">
+            <div className="mb-6" ref={colorRowRef}>
               <div className="flex justify-between mb-2">
-                <span>
-                  {t('color')}: {selectedColor?.name}
-                </span>
+                <OptionLabel
+                  label={t('color')}
+                  value={selectedColor?.name}
+                  placeholder={t('choose_color')}
+                  missing={missing === 'color'} />
               </div>
               <div className="flex gap-2">
                 {product.colors.map((color: Color) => (
@@ -188,22 +199,27 @@ const ProductModal = ({
             </div>
           )}
           {/* Size selector */}
-          <div className="mb-6">
-            <div className="flex justify-between mb-2">              <span>
-              {t('size')}: {selectedSize?.name}
-            </span>
+          {product.sizes && product.sizes.length > 0 && (
+            <div className="mb-6" ref={sizeRowRef}>
+              <div className="flex justify-between mb-2">
+                <OptionLabel
+                  label={t('size')}
+                  value={selectedSize?.name}
+                  placeholder={t('choose_size')}
+                  missing={missing === 'size'} />
+              </div>
+              <div className="flex gap-2">
+                {product.sizes.map((size: SizeType) => (
+                  <Size
+                    key={size.id}
+                    size={size}
+                    selectedSize={selectedSize}
+                    isArchived={isArchived}
+                    onClick={() => selectSize(size)} />
+                ))}
+              </div>
             </div>
-            <div className="flex gap-2">
-              {product.sizes?.map((size: SizeType) => (
-                <Size
-                  key={size.id}
-                  size={size}
-                  selectedSize={selectedSize}
-                  isArchived={isArchived}
-                  onClick={() => setSelectedSize(size)} />
-              ))}
-            </div>
-          </div>
+          )}
 
           <div className='flex flex-col gap-4'>
             <ThreeButtons
@@ -214,14 +230,19 @@ const ProductModal = ({
               selectedSize={selectedSize}
               selectedColor={selectedColor}
               isArchived={isArchived}
-              onClickAddToCart={() => addToCart({
-                id: 0,
-                product: product,
-                price: product.sale_price ? product.sale_price : product.price,
-                size: selectedSize,
-                color: selectedColor,
-                quantity: 1
-              })}
+              onClickAddToCart={() => {
+                if (!requireOptions('add_to_cart')) return false;
+                addToCart({
+                  id: 0,
+                  product: product,
+                  price: product.sale_price ? product.sale_price : product.price,
+                  size: selectedSize,
+                  color: selectedColor,
+                  quantity: 1
+                });
+                return true;
+              }}
+              onBeforeBuyNow={() => requireOptions('buy_now')}
               onCartOpen={onCartOpen} />
             <Link
               href={`/products/${product.id}`}
