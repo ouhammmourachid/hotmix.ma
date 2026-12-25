@@ -14,6 +14,7 @@ export const getCategoryBySlug = cache(async (slug: string): Promise<CategorySeo
     const match = findCategoryBySlug(categories, slug);
     return match ? { id: match.id, name: match.name } : null;
   } catch (error) {
+    if (process.env.STATIC_EXPORT) throw error;
     return null;
   }
 });
@@ -25,6 +26,8 @@ export const getAllCategorySlugs = cache(async (): Promise<string[]> => {
     const categories = await withNetworkRetry(() => pb.collection('available_categories').getFullList<CategorySeoData>({ requestKey: null }));
     return categories.map((category) => createCategorySlug(category)).filter(Boolean);
   } catch (error) {
+    // A static build can't fill gaps later, so stop it rather than publish an empty catalog
+    if (process.env.STATIC_EXPORT) throw error;
     console.warn('getAllCategorySlugs: backend unreachable, skipping prerender', error);
     return [];
   }

@@ -80,6 +80,19 @@ export default function ProductPageClient({ params, initialProduct }: {
         const imageIndex = findColorImageIndex(initialProduct, urlColor);
         if (imageIndex !== -1) setCurrentImageIndex(imageIndex);
       }
+
+      // On S3 the page is as old as the last build: refresh the price and availability
+      if (process.env.STATIC_EXPORT) {
+        let cancelled = false;
+        api.product.get(productId).then(({ data }) => {
+          if (cancelled || !data) return;
+          setProduct(data);
+          setPrice(data.sale_price || data.price);
+          setSelectedSize((size) => data.sizes?.find((s: SizeType) => s.id === size?.id) ?? data.sizes?.[0]);
+          setSelectedColor((color) => data.colors?.find((c: Color) => c.id === color?.id) ?? data.colors?.[0]);
+        }).catch(() => { /* keep showing the built version */ });
+        return () => { cancelled = true; };
+      }
       return;
     }
 

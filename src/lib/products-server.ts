@@ -66,6 +66,8 @@ export const getAllPublishedProductIds = cache(async (): Promise<string[]> => {
     }));
     return products.map((product) => product.id);
   } catch (error) {
+    // A static build can't fill gaps later, so stop it rather than publish an empty catalog
+    if (process.env.STATIC_EXPORT) throw error;
     console.warn('getAllPublishedProductIds: backend unreachable, skipping prerender', error);
     return [];
   }
