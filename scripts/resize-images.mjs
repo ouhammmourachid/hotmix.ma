@@ -1,5 +1,5 @@
 // S3 can't resize images on request like Vercel does, so before a static build this writes
-// WebP copies of the published products' images to public/_img/<key>/<width>.webp (used by src/lib/static-image-loader.ts).
+// WebP copies of the products' images (drafts excluded) to public/_img/<key>/<width>.webp (used by src/lib/static-image-loader.ts).
 // File names are unique per upload, so images already in public/_img are skipped.
 import { access, mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -50,7 +50,7 @@ async function resize(key) {
 }
 
 const products = await withRetry(() => pb.collection('products').getFullList({
-  filter: 'status = "published"',
+  filter: 'status != "draft"',
   fields: 'id,collectionId,images',
 }));
 const keys = products.flatMap((p) => (p.images ?? []).map((image) => `${p.collectionId}/${p.id}/${image}`));
