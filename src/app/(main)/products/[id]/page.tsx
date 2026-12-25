@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getProductForSeo, getProductForPage, getAllPublishedProductIds } from "@/lib/products-server";
+import { getProductForSeo, getProductForPage, getProductIdsToPrerender } from "@/lib/products-server";
 import { absoluteUrl, buildMetadata, stripHtml, truncate } from "@/lib/seo";
 import JsonLd from "@/components/json-ld";
 import ProductPageClient from "./product-page-client";
@@ -14,7 +14,7 @@ interface PageProps {
 export const revalidate = 60;
 
 export async function generateStaticParams() {
-  const ids = await getAllPublishedProductIds();
+  const ids = await getProductIdsToPrerender();
   return ids.map((id) => ({ id }));
 }
 

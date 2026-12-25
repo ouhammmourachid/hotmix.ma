@@ -57,10 +57,11 @@ export const getProductForPage = cache(async (id: string): Promise<Product | nul
 
 // Used by generateStaticParams: if the backend is unreachable at build time, prerender
 // nothing and let ISR render each product on first request instead of failing the build.
-export const getAllPublishedProductIds = cache(async (): Promise<string[]> => {
+// A static build also needs the archived ones (shown as sold out), as S3 can't render them later.
+export const getProductIdsToPrerender = cache(async (): Promise<string[]> => {
   try {
     const products = await withNetworkRetry(() => pb.collection('products').getFullList({
-      filter: 'status = "published"',
+      filter: process.env.STATIC_EXPORT ? 'status != "draft"' : 'status = "published"',
       fields: 'id',
       requestKey: null,
     }));
@@ -68,7 +69,7 @@ export const getAllPublishedProductIds = cache(async (): Promise<string[]> => {
   } catch (error) {
     // A static build can't fill gaps later, so stop it rather than publish an empty catalog
     if (process.env.STATIC_EXPORT) throw error;
-    console.warn('getAllPublishedProductIds: backend unreachable, skipping prerender', error);
+    console.warn('getProductIdsToPrerender: backend unreachable, skipping prerender', error);
     return [];
   }
 });

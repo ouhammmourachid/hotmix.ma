@@ -78,9 +78,13 @@ A modern e-commerce web application built with [Next.js 16](https://nextjs.org/)
 `bun run build:static` writes the whole site as plain files to `out/`, and `bun run deploy:s3` uploads them.
 Normal builds (`bun run build`, Vercel) are unaffected.
 
-Product pages are created at build time. `.github/workflows/deploy-s3.yml` therefore rebuilds on every push to
-`main`, every 3 hours, and on demand (Actions → Deploy to S3 → Run workflow). A new product's own page
-returns 404 until the next rebuild. Prices and sizes on existing pages refresh in the browser.
+Product pages are created at build time, for published and archived products (archived ones show as sold out). `.github/workflows/deploy-s3.yml` therefore rebuilds on every push to
+`main`, every 3 hours, and on demand (Actions → Deploy to S3 → Run workflow). Prices and sizes
+on existing pages refresh in the browser.
+
+A product added since the last rebuild opens through the 404 page, which loads it live from PocketBase
+(`src/components/product/new-product-page.tsx`). Visitors see it normally, but link previews, ad reviews and
+search engines get a 404 until the rebuild, so run the workflow before sharing or advertising a new product.
 
 AWS resources:
 

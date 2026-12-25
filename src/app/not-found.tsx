@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
+import NewProductPage from '@/components/product/new-product-page';
 
 export const metadata: Metadata = {
   title: "Page Not Found",
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 const NotFound = () => {
-  return (
+  const message = (
     <div className="min-h-screen flex flex-col items-center justify-center px-4">
       <h1 className="text-[120px] font-light leading-none mb-8">
         404
@@ -33,6 +34,9 @@ const NotFound = () => {
       </Link>
     </div>
   );
+
+  // On S3 this page also answers for products added since the last deploy
+  return process.env.STATIC_EXPORT ? <NewProductPage>{message}</NewProductPage> : message;
 };
 
 export default NotFound;
