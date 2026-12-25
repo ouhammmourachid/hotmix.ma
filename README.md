@@ -68,8 +68,35 @@ A modern e-commerce web application built with [Next.js 16](https://nextjs.org/)
 
 - `bun run dev`: Starts the development server with Turbopack.
 - `bun run build`: Builds the application for production.
+- `bun run build:static`: Builds the site as static files for S3 (in `out/`).
+- `bun run deploy:s3`: Uploads `out/` to S3 and clears the CloudFront cache.
 - `bun run start`: Starts the production server.
 - `bun run lint`: Runs ESLint to check for code quality.
+
+## ☁️ Deploying to AWS (S3 + CloudFront)
+
+`bun run build:static` writes the whole site as plain files to `out/`, and `bun run deploy:s3` uploads them.
+Normal builds (`bun run build`, Vercel) are unaffected.
+
+Product pages are created at build time. `.github/workflows/deploy-s3.yml` therefore rebuilds on every push to
+`main`, every 3 hours, and on demand (Actions → Deploy to S3 → Run workflow). A new product's own page
+returns 404 until the next rebuild. Prices and sizes on existing pages refresh in the browser.
+
+AWS resources:
+
+1. **S3 bucket**, private (Block Public Access on, static website hosting off).
+2. **ACM certificate** in `us-east-1` for `www.hotmix.ma` and `hotmix.ma`.
+3. **CloudFront Function** (runtime 2.0) with the code in `deploy/cloudfront-function.js`, published.
+4. **CloudFront distribution**: the bucket as origin with Origin Access Control, redirect HTTP to HTTPS,
+   `CachingOptimized` cache policy, `SecurityHeadersPolicy` response headers policy, compression on, the function
+   on *Viewer request*, the certificate with `www.hotmix.ma` as alternate domain name, and custom error
+   responses 403 and 404 → `/404.html` with status 404.
+5. **IAM role for GitHub Actions** (OIDC provider `token.actions.githubusercontent.com`, audience
+   `sts.amazonaws.com`, limited to this repository's `main` branch) allowing `s3:ListBucket` on the bucket,
+   `s3:PutObject` and `s3:DeleteObject` on its objects, and `cloudfront:CreateInvalidation` on the distribution.
+
+GitHub repository variables: `S3_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID`, `AWS_REGION`, `AWS_ROLE_ARN`.
+The workflow does nothing until `S3_BUCKET` is set.
 
 ## 📂 Project Structure
 

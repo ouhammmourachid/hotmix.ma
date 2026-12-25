@@ -1,0 +1,56 @@
+name: Deploy to S3
+
+on:
+  push:
+    branches: [main]
+  # Product pages are built ahead of time, so rebuild regularly to pick up catalog changes
+  schedule:
+    - cron: "17 */3 * * *"
+  # "Run workflow" button, e.g. right after publishing a product
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-s3
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    # Does nothing until the AWS resources exist and this repository variable is set
+    if: vars.S3_BUCKET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: bun install --frozen-lockfile
+
+      - name: Restore resized images
+        uses: actions/cache@v4
+        with:
+          path: public/_img
+          key: images-${{ hashFiles('src/config/static-image-widths.json') }}-${{ github.run_id }}
+          restore-keys: images-${{ hashFiles('src/config/static-image-widths.json') }}-
+
+      - run: bun run build:static
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - run: bun run deploy:s3
+        env:
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          CLOUDFRONT_DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}

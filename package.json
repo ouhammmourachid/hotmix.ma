@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
+    "build:static": "node scripts/resize-images.mjs && STATIC_EXPORT=1 next build",
+    "deploy:s3": "bash deploy/s3.sh",
     "start": "next start",
     "lint": "next lint"
   },
@@ -46,6 +48,7 @@
     "eslint": "^9.39.1",
     "eslint-config-next": "^16.0.7",
     "postcss": "^8.5.6",
+    "sharp": "^0.34.5",
     "tailwindcss": "^3.4.18",
     "typescript": "^5.9.3"
   }

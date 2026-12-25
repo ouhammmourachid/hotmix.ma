@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next'
 import pb from '@/lib/pocketbase'
 import { absoluteUrl } from '@/lib/seo'
 
+export const dynamic = 'force-static'
 export const revalidate = 3600
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -15,6 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             requestKey: null
         })
     } catch (error) {
+        // A static build can't fill gaps later, so stop it rather than publish an empty catalog
+        if (process.env.STATIC_EXPORT) throw error;
         console.error('Failed to fetch products for sitemap:', error)
     }
 
